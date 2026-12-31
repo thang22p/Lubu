@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMH Học Nội Quy</title>
+<style>
+:root{--navy:#1F2A44;--steel:#4A6FA5;--yellow:#FFD200;--bg:#F5F7FA;--line:#E1E6EE;--ok:#2E8B57;--bad:#C0392B}
+*{box-sizing:border-box}
+body{margin:0;font-family:Aptos,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#222}
+header{background:#fff;border-bottom:3px solid var(--navy);padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.logo{background:var(--yellow);color:var(--navy);font-weight:800;padding:4px 8px;font-size:13px}
+header h1{font-size:16px;margin:0;color:var(--navy);text-transform:uppercase;letter-spacing:.5px}
+main{max-width:760px;margin:0 auto;padding:16px 16px 90px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--navy);display:flex;z-index:5}
+nav button{flex:1;background:none;border:0;color:#B8C4D9;padding:10px 4px;font:inherit;font-size:12px;cursor:pointer}
+nav button b{display:block;font-size:20px}
+nav button.on{color:#fff;border-top:3px solid var(--yellow)}
+.search{width:100%;padding:12px;border:1px solid var(--line);font:inherit;margin-bottom:14px}
+.tag{display:inline-block;background:var(--steel);color:#fff;font-size:11px;padding:3px 8px;text-transform:uppercase;letter-spacing:.5px}
+.card{background:#fff;border:1px solid var(--line);padding:14px;margin-bottom:10px}
+.ch{display:flex;align-items:center;gap:12px;cursor:pointer}
+.ch .ic{font-size:26px}
+.ch h3{margin:0;color:var(--navy);font-size:16px}
+.ch small{color:#667}
+.bar{height:6px;background:var(--line);margin-top:6px}.bar i{display:block;height:100%;background:var(--steel)}
+h2{color:var(--navy);text-transform:uppercase;font-size:18px;margin:6px 0 12px}
+.lesson h3{margin:0 0 8px;color:var(--navy);font-size:15px}
+.lesson ul{margin:0;padding-left:18px;line-height:1.55}
+.src{font-size:12px;color:var(--steel);margin-top:8px}
+.done{float:right;border:1px solid var(--steel);background:#fff;color:var(--steel);font-size:12px;padding:4px 8px;cursor:pointer}
+.done.y{background:var(--ok);border-color:var(--ok);color:#fff}
+.back{display:block;background:none;border:0;color:var(--steel);font:inherit;cursor:pointer;padding:0;margin-bottom:8px}
+.btn{background:var(--navy);color:#fff;border:0;padding:12px 16px;font:inherit;cursor:pointer;width:100%;margin-top:8px}
+.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);padding:12px;margin:6px 0;font:inherit;cursor:pointer}
+.opt:disabled{color:#222}
+.opt.ok{border-color:var(--ok);background:#E8F5EE}.opt.bad{border-color:var(--bad);background:#FBEAEA}
+.flip{min-height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;font-size:20px;color:var(--navy)}
+.flip strong{font-size:30px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{text-align:center}.stat strong{display:block;font-size:28px;color:var(--navy)}
+mark{background:#FFF3B0}
+.good{color:var(--ok)}.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<header><span class="logo">MANI</span><h1>Học nội quy MMH</h1></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+
+<!-- KHO TÀI LIỆU: mỗi tài liệu mới = 1 file trong data/ + 1 dòng dưới đây -->
+<script src="data/01-quy-dinh-noi-bo.js"></script>
+
+<script>
+const DOCS = window.MMH_DOCS;
+const S = JSON.parse(localStorage.getItem("mmh-learn") || '{"done":{},"quiz":{}}');
+const save = () => localStorage.setItem("mmh-learn", JSON.stringify(S));
+const $ = h => document.getElementById("app").innerHTML = h;
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const TABS = [["lib","📚","Thư viện"],["practice","🎯","Luyện tập"],["cards","🧠","Ghi nhớ"],["me","📈","Tiến độ"]];
+let tab = "lib";
+
+const allChapters = () => DOCS.flatMap(d => d.chapters.map(c => ({...c, doc: d})));
+const key = (c, i) => c.doc.id + "/" + c.id + "/" + i;
+const pct = c => Math.round(100 * c.lessons.filter((_, i) => S.done[key(c, i)]).length / c.lessons.length);
+
+function nav() {
+  document.getElementById("nav").innerHTML = TABS.map(([k, i, t]) =>
+    `<button class="${k === tab ? "on" : ""}" onclick="go('${k}')"><b>${i}</b>${t}</button>`).join("");
+}
+function go(t) { tab = t; nav(); window.scrollTo(0, 0); ({lib, practice, cards, me})[t](); }
+
+function lib(q = "") {
+  let h = `<input class="search" placeholder="🔍 Tìm quy định… (vd: phép, mật khẩu, nợ)" value="${esc(q)}" oninput="search(this.value)">`;
+  h += `<div id="res">${q ? results(q) : chapterList()}</div>`;
+  $(h);
+}
+function search(q) { document.getElementById("res").innerHTML = q.trim() ? results(q) : chapterList(); }
+function chapterList() {
+  return DOCS.map(d => `<span class="tag">${d.title}</span><p></p>` + d.chapters.map(c => {
+    const C = {...c, doc: d}, p = pct(C);
+    return `<div class="card ch" onclick="openCh('${d.id}','${c.id}')"><span class="ic">${c.icon}</span>
+      <div style="flex:1"><h3>${c.title}</h3><small>${c.lessons.length} bài · ${p}% đã học</small><div class="bar"><i style="width:${p}%"></i></div></div></div>`;
+  }).join("")).join("");
+}
+function results(q) {
+  const k = q.toLowerCase(), re = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+  const hits = [];
+  allChapters().forEach(c => c.lessons.forEach(l => {
+    if ((l.t + " " + l.p.join(" ")).toLowerCase().includes(k)) hits.push({c, l});
+  }));
+  if (!hits.length) return `<div class="card">Không tìm thấy. Hãy hỏi quản lý trước khi thực hiện.</div>`;
+  return hits.map(({c, l}) => `<div class="card lesson"><small>${c.icon} ${c.title}</small><h3>${esc(l.t).replace(re, "<mark>$1</mark>")}</h3>
+    <ul>${l.p.map(x => `<li>${esc(x).replace(re, "<mark>$1</mark>")}</li>`).join("")}</ul></div>`).join("");
+}
+function openCh(did, cid) {
+  const c = allChapters().find(x => x.doc.id === did && x.id === cid);
+  $(`<button class="back" onclick="go('lib')">‹ Thư viện</button><h2>${c.icon} ${c.title}</h2>` +
+    c.lessons.map((l, i) => `<div class="card lesson">
+      <button class="done ${S.done[key(c, i)] ? "y" : ""}" onclick="toggle('${did}','${cid}',${i})">${S.done[key(c, i)] ? "✓ Đã học" : "Đánh dấu đã học"}</button>
+      <h3>${i + 1}. ${l.t}</h3><ul>${l.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${l.src ? `<div class="src">📄 Trích: ${l.src}</div>` : ""}</div>`).join("") +
+    `<button class="btn" onclick="startQuiz('${cid}')">🎯 Làm quiz chương này</button>`);
+}
+function toggle(did, cid, i) { const k = did + "/" + cid + "/" + i; S.done[k] = !S.done[k]; save(); openCh(did, cid); }
+
+/* ---------- Luyện tập ---------- */
+function practice() {
+  $(`<h2>Luyện tập</h2>
+    <div class="card"><h3 style="margin:0;color:var(--navy)">🎯 Quiz tổng hợp</h3><small>${DOCS.reduce((n, d) => n + d.quiz.length, 0)} câu hỏi từ tất cả tài liệu</small>
+    <button class="btn" onclick="startQuiz()">Bắt đầu</button></div>
+    <div class="card"><h3 style="margin:0;color:var(--navy)">🎭 Role play tình huống</h3><small>${DOCS.reduce((n, d) => n + d.roleplays.length, 0)} tình huống thực tế</small>
+    <button class="btn alt" onclick="rp(0)">Bắt đầu</button></div>`);
+}
+let Q = [], qi = 0, score = 0, qTag = "all";
+function startQuiz(cid) {
+  qTag = cid || "all";
+  Q = DOCS.flatMap(d => d.quiz).filter(x => !cid || x.c === cid).sort(() => Math.random() - .5);
+  qi = 0; score = 0; tab = "practice"; nav(); showQ();
+}
+function showQ() {
+  if (qi >= Q.length) {
+    S.quiz[qTag] = Math.max(S.quiz[qTag] || 0, Math.round(100 * score / Q.length)); save();
+    return $(`<h2>Kết quả</h2><div class="card stat"><strong>${score}/${Q.length}</strong>${score === Q.length ? "Xuất sắc! 🎉" : "Xem lại phần giải thích và làm lại nhé."}</div>
+      <button class="btn" onclick="startQuiz(${qTag === "all" ? "" : `'${qTag}'`})">Làm lại</button><button class="btn alt" onclick="go('practice')">Về Luyện tập</button>`);
+  }
+  const x = Q[qi];
+  $(`<button class="back" onclick="go('practice')">‹ Thoát</button><small>Câu ${qi + 1}/${Q.length}</small><div class="bar"><i style="width:${100 * qi / Q.length}%"></i></div>
+    <div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px;color:var(--navy)">${x.q}</h3>
+    ${x.o.map((o, i) => `<button class="opt" onclick="pick(this,${i})">${o}</button>`).join("")}<div id="ex"></div></div>`);
+}
+function pick(b, i) {
+  const x = Q[qi], opts = document.querySelectorAll(".opt");
+  if (opts[0].disabled) return;
+  opts.forEach((o, j) => { o.disabled = true; if (j === x.a) o.classList.add("ok"); });
+  if (i === x.a) score++; else b.classList.add("bad");
+  document.getElementById("ex").innerHTML = `<p class="${i === x.a ? "good" : "bad"}"><b>${i === x.a ? "✓ Đúng" : "✗ Chưa đúng"}.</b> ${x.e}</p>
+    <button class="btn" onclick="qi++;showQ()">Tiếp ›</button>`;
+}
+function rp(i, step = 1) {
+  const all = DOCS.flatMap(d => d.roleplays), r = all[i];
+  let h = `<button class="back" onclick="go('practice')">‹ Thoát</button><small>Tình huống ${i + 1}/${all.length}</small>
+    <div class="card"><span class="tag">Tình huống</span><h3 style="color:var(--navy)">${r.s}</h3><p>Anh/chị sẽ xử lý thế nào? Suy nghĩ trước khi xem đáp án.</p></div>`;
+  if (step >= 2) h += `<div class="card"><span class="tag">Cách xử lý</span><ol>${r.a.map(x => `<li>${x}</li>`).join("")}</ol></div>`;
+  if (step >= 3) h += `<div class="card"><span class="tag">Vì sao</span><p class="good">✓ ${r.good}</p><p class="bad">✗ ${r.bad}</p></div>`;
+  h += step < 3 ? `<button class="btn" onclick="rp(${i},${step + 1})">${step === 1 ? "Xem cách xử lý" : "Xem giải thích"}</button>`
+    : (i + 1 < all.length ? `<button class="btn" onclick="rp(${i + 1})">Tình huống tiếp ›</button>` : `<button class="btn" onclick="go('practice')">Hoàn thành 🎉</button>`);
+  $(h);
+}
+
+/* ---------- Ghi nhớ ---------- */
+let fi = 0, fb = false;
+function cards() {
+  const F = DOCS.flatMap(d => d.flashcards), f = F[fi % F.length];
+  $(`<h2>Con số cần nhớ</h2><small>Thẻ ${fi % F.length + 1}/${F.length} · chạm để lật</small>
+    <div class="card flip" onclick="fb=!fb;cards()">${fb ? `<strong>${f[1]}</strong><small>${f[0]}</small>` : `${f[0]}<small>?</small>`}</div>
+    <div class="grid"><button class="btn alt" onclick="fi=(fi-1+${F.length})%${F.length};fb=false;cards()">‹ Trước</button>
+    <button class="btn" onclick="fi++;fb=false;cards()">Tiếp ›</button></div>`);
+}
+
+/* ---------- Tiến độ ---------- */
+function me() {
+  const C = allChapters(), tot = C.reduce((n, c) => n + c.lessons.length, 0),
+    dn = C.reduce((n, c) => n + c.lessons.filter((_, i) => S.done[key(c, i)]).length, 0);
+  $(`<h2>Tiến độ của tôi</h2><div class="grid">
+    <div class="card stat"><strong>${Math.round(100 * dn / tot)}%</strong>Bài đã học (${dn}/${tot})</div>
+    <div class="card stat"><strong>${S.quiz.all ?? "–"}${S.quiz.all != null ? "%" : ""}</strong>Điểm quiz tổng cao nhất</div></div>` +
+    C.map(c => `<div class="card"><b>${c.icon} ${c.title}</b> <small style="float:right">${pct(c)}%${S.quiz[c.id] != null ? " · quiz " + S.quiz[c.id] + "%" : ""}</small>
+      <div class="bar"><i style="width:${pct(c)}%"></i></div></div>`).join("") +
+    `<button class="btn alt" onclick="if(confirm('Xóa toàn bộ tiến độ?')){localStorage.removeItem('mmh-learn');location.reload()}">Đặt lại tiến độ</button>`);
+}
+nav(); lib();
+</script>
+</body>
+</html>
