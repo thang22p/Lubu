@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MMH Học Nội Quy</title>
+<meta name="claude:search" content="Ứng dụng học quy định nội bộ trên điện thoại: thư viện chương có tìm kiếm, quiz, role play tình huống, thẻ ghi nhớ và theo dõi tiến độ. Giao diện trắng, tiêu đề navy, thanh điều hướng dưới.">
 <style>
 :root{--navy:#1F2A44;--steel:#4A6FA5;--yellow:#FFD200;--bg:#F5F7FA;--line:#E1E6EE;--ok:#2E8B57;--bad:#C0392B}
 *{box-sizing:border-box}
@@ -54,8 +55,8 @@ mark{background:#FFF3B0}
 
 <script>
 const DOCS = window.MMH_DOCS;
-const S = JSON.parse(localStorage.getItem("mmh-learn") || '{"done":{},"quiz":{}}');
-const save = () => localStorage.setItem("mmh-learn", JSON.stringify(S));
+const S = (()=>{try{return JSON.parse(localStorage.getItem("mmh-learn"))||{done:{},quiz:{}}}catch(e){return {done:{},quiz:{}}}})();
+const save = () => { try { localStorage.setItem("mmh-learn", JSON.stringify(S)) } catch (e) {} };
 const $ = h => document.getElementById("app").innerHTML = h;
 const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const TABS = [["lib","📚","Thư viện"],["practice","🎯","Luyện tập"],["cards","🧠","Ghi nhớ"],["me","📈","Tiến độ"]];
@@ -168,7 +169,7 @@ function me() {
     <div class="card stat"><strong>${S.quiz.all ?? "–"}${S.quiz.all != null ? "%" : ""}</strong>Điểm quiz tổng cao nhất</div></div>` +
     C.map(c => `<div class="card"><b>${c.icon} ${c.title}</b> <small style="float:right">${pct(c)}%${S.quiz[c.id] != null ? " · quiz " + S.quiz[c.id] + "%" : ""}</small>
       <div class="bar"><i style="width:${pct(c)}%"></i></div></div>`).join("") +
-    `<button class="btn alt" onclick="if(confirm('Xóa toàn bộ tiến độ?')){localStorage.removeItem('mmh-learn');location.reload()}">Đặt lại tiến độ</button>`);
+    `<button class="btn alt" onclick="if(this.dataset.c){localStorage.removeItem('mmh-learn');location.reload()}else{this.dataset.c=1;this.textContent='Bấm lần nữa để xóa toàn bộ tiến độ'}">Đặt lại tiến độ</button>`);
 }
 nav(); lib();
 </script>
